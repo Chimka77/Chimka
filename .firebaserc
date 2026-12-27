@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "project-ca744cbc-6396-44f9-aba"
+  },
+  "targets": {
+    "project-ca744cbc-6396-44f9-aba": {
+      "hosting": {
+        "marketplace": [
+          "cbx-marketplace"
+        ]
+      }
+    }
+  }
+}
