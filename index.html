@@ -315,7 +315,7 @@ const b=e.target.closest("[data-w]");if(!b)return;const x=b.dataset.w,v=b.datase
 if(x=="open")return open(v);
 if(x=="save"){$("sv").innerHTML=`<div class="row"><input id="cn" class="grow" style="margin:0" placeholder="Contact name">${xb("OK","ok","","g")}</div>`;return}
 if(x=="ok"){const n=$("cn").value.trim();if(n)saved[page]=n}
-if(x=="co"){co=!co;sel=co?[chats[page].id].filter(i=>items[i].s==page):[]}
+if(x=="co"){co=!co;sel=co?[chats[page].id].filter(i=>items[i]?.s==page):[]}
 if(x=="pay"){if(!sel.length){$("ce").textContent="Pick at least one item.";return}orders.push({id:sel[0],ids:[...sel],total:sel.reduce((s,i)=>s+items[i].p*((typeof cart!="undefined"&&cart[i])||1),0),room:v,s:0});co=false;as="buy"}
 if(x=="as")as=v;
 if(x=="cancel"&&o.s==0)o.x="Cancelled. Refund started.";
@@ -346,7 +346,7 @@ const ago=t=>{const m=(Date.now()-t)/6e4|0;return m<1?"now":m<60?m+"m ago":(m/60
 let filt="All",emo=false;
 let rows=()=>Object.entries(chats).filter(([u,c])=>(u+" "+(saved[u]||"")).toLowerCase().includes(find.toLowerCase().replace("@",""))&&(filt=="All"||(filt=="Unread"?c.n:saved[u]))).sort((a,b)=>(b[1].l.at(-1)?.at||0)-(a[1].l.at(-1)?.at||0)).map(([u,c],k)=>{const l=c.l.at(-1);return `<div class="wr" style="animation-delay:${k*50}ms" data-w="open" data-v="${u}"><div data-u="${u}">${av(u)}</div><div class="mid"><div class="row"><b class="grow">${nm(u)}</b><span class="m">${l?clock(l.at||Date.now()):""}</span></div><div class="row"><div class="grow m">${l?(l.me?'<span class="tk">✓✓</span> ':"")+esc(l.t||"📷 Media"):"Say hello"}</div>${c.n?`<span class="badge">${c.n}</span>`:""}</div></div></div>`}).join("")+(find?ppl().filter(u=>!chats[u]).map(u=>`<div class="wr" data-w="open" data-v="${u}">${av(u)}<div class="mid"><b>@${u}</b><div class="m">New chat</div></div></div>`).join(""):"")||'<p class="m">Nothing here yet.</p>';
 views.Chats=()=>`<div class="top"><h1>Chats</h1></div><input id="w2" placeholder="🔍 Search name or @username" value="${esc(find)}" style="border-radius:26px"><div class="chips">${["All","Unread","Contacts"].map(f=>`<button class="${filt==f?"on-c":""}" data-s="f" data-v="${f}">${f}</button>`).join("")}</div><div id="pl">${rows()}</div><button class="g fab" data-s="new" aria-label="New chat">✏️</button>`;
-views.Room=()=>{const u=page,c=chats[u];c.n=0;return `<div class="rh"><div class="top"><button data-a="tab" data-v="Chats" aria-label="Back">‹</button><div data-u="${u}">${av(u)}</div><div data-u="${u}" style="flex:1;min-width:0"><b>${nm(u)}</b><div class="m">${c.w?"typing…":"online"}</div></div><button class="cbtn" data-q="video" aria-label="Video call">${ico(I.vd)}</button><button class="cbtn" data-q="voice" aria-label="Voice call">${ico(I.ph)}</button><button class="cbtn" data-w="save" aria-label="Save contact">${ico("M12 5v14M5 12h14")}</button></div><div id="sv"></div><button class="g pill" style="margin:0 0 4px" data-w="co" >Pay through Vault</button></div><div class="wall"><div class="day">Today</div>${c.l.map(m=>{m.at=m.at||Date.now();return `<div class="msg ${m.me?"me":""}">${m.voice!=null?vbub(m):m.u?tag(m):esc(m.t)}<time>${clock(m.at)}</time>${m.me?` <span class="tk">✓✓</span>`:""}</div>`}).join("")}${c.w?'<div class="msg dots"><i></i><i></i><i></i></div>':""}${orders.map((o,k)=>o.room==u?waybill(o,k):"").join("")}${co?checkout(u):""}<div style="height:${emo?130:60}px"></div></div>
+views.Room=()=>{const u=page,c=chats[u];c.n=0;return `<div class="rh"><div class="top"><button data-a="tab" data-v="Chats" aria-label="Back">‹</button><div data-u="${u}">${av(u)}</div><div data-u="${u}" style="flex:1;min-width:0"><b>${nm(u)}</b><div class="m" id="pres">${u==me.u?"message yourself":window.presence?.()||""}</div></div><button class="cbtn" data-q="video" aria-label="Video call">${ico(I.vd)}</button><button class="cbtn" data-q="voice" aria-label="Voice call">${ico(I.ph)}</button><button class="cbtn" data-w="save" aria-label="Save contact">${ico("M12 5v14M5 12h14")}</button></div><div id="sv"></div><button class="g pill" style="margin:0 0 4px" data-w="co" >Pay through Vault</button></div><div class="wall"><div class="day">Today</div>${c.l.map(m=>{m.at=m.at||Date.now();return `<div class="msg ${m.me?"me":""}">${m.voice!=null?vbub(m):m.u?tag(m):esc(m.t)}<time>${clock(m.at)}</time>${m.me?` <span class="tk">✓✓</span>`:""}</div>`}).join("")}${c.w?'<div class="msg dots"><i></i><i></i><i></i></div>':""}${orders.map((o,k)=>o.room==u?waybill(o,k):"").join("")}${co?checkout(u):""}<div style="height:${emo?130:60}px"></div></div>
 <div class="comp">${emo?`<div class="emo">${["😀","😂","😍","🙏","👍","🔥","❤️","🎉"].map(e=>`<button data-s="em" data-v="${e}">${e}</button>`).join("")}</div>`:""}<div class="row"><div class="in2"><button data-s="emo" style="background:none;border:0;padding:4px;font-size:21px" aria-label="Emoji">😊</button><input id="msg" placeholder="Message" autocomplete="off"><label aria-label="Attach">📎<input id="att" type="file" accept="image/*,video/*" hidden></label></div><button class="g" data-a="send" aria-label="Send">➤</button></div></div>`};
 const redraw=()=>{const d=$("msg")?.value||"";draw();if($("msg"))$("msg").value=d;scrollTo(0,1e6)};
 reply=u=>{const c=chats[u];c.w=1;if($("msg"))$("msg").value="";redraw();setTimeout(()=>{c.w=0;c.l.push({t:["Yes, it’s available 👍","Okay, no problem.","You can pay through the Vault above 🔒"][c.l.length%3],at:Date.now()});if(tab=="Room"&&page==u)redraw();else{c.n=(c.n||0)+1;if(tab=="Chats")draw()}},1600)};
@@ -766,7 +766,7 @@ const secs=()=>Math.floor((R.ms+(R.r.state=="recording"?Date.now()-R.t:0))/1000)
 const paintRec=()=>{const h=rHost();if(!R||!h)return;const p=R.r.state=="paused";h.innerHTML=`<div class="rec"><div class="l"><span class="red"></span><b id="rt">${dur(secs())}</b><span class="lv" id="lv">${R.bars.join("")}</span></div><div class="l" style="justify-content:space-between"><button data-r="del" aria-label="Delete">${ico("M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3")}</button>${p?`<button data-r="hear" aria-label="Listen">▶</button>`:""}<button data-r="pause" aria-label="${p?"Resume":"Pause"}">${p?ico(I.mic):"❚❚"}</button><button class="snd" data-r="send" aria-label="Send">➤</button></div></div>`};
 const endRec=send=>{if(!R)return;R.send=send;R.r.stop()};
 startRec=async()=>{if(R)return;const where=tab,who=page;try{const stream2=await navigator.mediaDevices.getUserMedia({audio:true}),r=new MediaRecorder(stream2),me2={r,parts:[],t:Date.now(),ms:0,bars:[],send:false};R=me2;r.ondataavailable=e=>me2.parts.push(e.data);
-r.onstop=()=>{clearInterval(me2.i);stream2.getTracks().forEach(t=>t.stop());me2.player?.pause();R=null;const s=Math.max(1,Math.round(me2.ms/1000)),blob=new Blob(me2.parts,{type:r.mimeType});if(me2.send){chats[who].l.push({voice:s,src:URL.createObjectURL(blob),me:1,at:Date.now()})}if(tab==where){draw();if(where=="Room")scrollTo(0,1e6)}};
+r.onstop=()=>{clearInterval(me2.i);stream2.getTracks().forEach(t=>t.stop());me2.player?.pause();R=null;const s=Math.max(1,Math.round(me2.ms/1000)),blob=new Blob(me2.parts,{type:r.mimeType});if(me2.send){window.sendVoice(who,blob,s)}if(tab==where){draw();if(where=="Room")scrollTo(0,1e6)}};
 const stopSet=r.stop.bind(r);r.stop=()=>{if(r.state=="recording")me2.ms+=Date.now()-me2.t;stopSet()};r.start(250);
 me2.i=setInterval(()=>{if(tab!=where){me2.send=false;r.stop();return}if(r.state!="recording")return;me2.bars=me2.bars.concat(`<i style="height:${5+Math.random()*24|0}px"></i>`).slice(-60);if($("rt"))$("rt").textContent=dur(secs());if($("lv"))$("lv").innerHTML=me2.bars.join("");else paintRec()},140);paintRec()}catch(e){R=null;toast("Allow the microphone to record.")}};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b||!R)return;const a=b.dataset.r;
@@ -782,6 +782,73 @@ const rv=views.Room;views.Room=()=>page==me.u?rv().replace('class="g pill"','hid
 
 
 
+draw();
+</script>
+<style>.call2{position:fixed;inset:0;z-index:70;background:linear-gradient(#1a1650,#07090f);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(30px + env(safe-area-inset-top,0px)) 16px calc(36px + env(safe-area-inset-bottom,0px))}.call2 video.far{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.call2 video.near{position:absolute;right:14px;bottom:130px;width:110px;border-radius:14px}.call2>div{position:relative;text-align:center}.call2 button{min-width:74px;height:60px;border-radius:30px;border:0;background:#fff3;color:#fff;margin:0 6px}.call2 .no{background:#e5243f}.call2 .yes{background:#16a34a}</style>
+<script>
+/* ===== Live chat, online status and calls (Firestore) ===== */
+const uidOf={},nameIds={};let live2=null,unsub={},myUid=null,beat=null;
+const roomId=o=>[myUid,o].sort().join("__");
+const lastRead=()=>{try{return JSON.parse(localStorage.getItem("cbxread"))||{}}catch(e){return{}}},markRead=u=>{const r=lastRead();r[u]=Date.now();try{localStorage.setItem("cbxread",JSON.stringify(r))}catch(e){}};
+const fail=(what,e)=>toast(esc(what+": "+(e.code||e.message)));
+const findUid=async u=>{if(uidOf[u])return uidOf[u];const r=await F.getDocs(F.query(F.collection(db,"users"),F.where("username","==",u)));return r.docs[0]?(uidOf[u]=r.docs[0].id):null};
+/* redraw only the messages, so the keyboard stays open while you type */
+const paintWall=()=>{if(tab!="Room")return;const t=document.createElement("div");t.innerHTML=views.Room();const a=document.querySelector("#app .wall"),b=t.querySelector(".wall");if(a&&b){a.innerHTML=b.innerHTML;scrollTo(0,1e6)}};
+const toMsg=d=>({t:d.text||"",me:d.senderId==myUid?1:0,at:d.createdAt,...(d.audioData?{voice:d.duration,src:d.audioData}:{}),...(d.media?{u:d.media,v:!!d.isVideo}:{})});
+/* send */
+const post2=async(u,data,preview)=>{try{if(!myUid)throw{message:"Sign in first"};const o=await findUid(u);if(!o)throw{message:"User not found"};const id=roomId(o),at=Date.now();
+await F.setDoc(F.doc(db,"chats",id),{members:[myUid,o],names:{[myUid]:me.u,[o]:u},lastText:preview,lastAt:at,lastFrom:myUid},{merge:true});
+await F.addDoc(F.collection(db,"chats",id,"messages"),{senderId:myUid,createdAt:at,...data})}catch(e){fail("Message not sent",e)}};
+const dataUrl=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
+window.sendVoice=async(u,blob,s)=>{const audioData=await dataUrl(blob);if(u==me.u){chats[u].l.push({voice:s,src:audioData,me:1,at:Date.now()});return paintWall()}if(audioData.length>900000)return toast("That voice note is too long. Keep it under 2 minutes.");post2(u,{audioData,duration:s},"🎤 Voice message")};
+document.addEventListener("click",e=>{if(tab!="Room"||page==me.u||!e.target.closest('[data-a="send"]'))return;e.stopPropagation();const i=$("msg"),t=i.value.trim();if(!t)return;i.value="";i.closest(".comp").classList.remove("typing");post2(page,{text:t.slice(0,4000)},t.slice(0,80))},true);
+document.addEventListener("change",async e=>{if(e.target.id!="att"||page==me.u)return;e.stopPropagation();const f=e.target.files[0],u=page;e.target.value="";if(!f)return;try{let media,isVideo=f.type.startsWith("video");
+if(isVideo){media=await dataUrl(f)}else{const im=new Image();im.src=URL.createObjectURL(f);await im.decode();const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);media=c.toDataURL("image/jpeg",.7)}
+if(media.length>900000)return toast("That file is too big to send yet. Try a photo or a very short video.");post2(u,{media,isVideo},isVideo?"🎥 Video":"📷 Photo")}catch(x){fail("Could not send file",x)}},true);
+/* open chat: live messages + the other person's status */
+const close2=()=>{live2=null;unsub.msg?.();unsub.pres?.();unsub.msg=unsub.pres=null;clearInterval(unsub.tick)};
+let seen=null;
+window.presence=()=>{if(!seen)return "";if(seen.online===true&&Date.now()-seen.lastSeen<75000)return "online";return seen.lastSeen?"last seen "+new Date(seen.lastSeen).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"offline"};
+const showPres=()=>{if($("pres"))$("pres").textContent=presence()};
+const openLive=async u=>{close2();live2=u;seen=null;markRead(u);try{const o=await findUid(u);if(!o||live2!=u)return;const id=roomId(o);
+unsub.msg=F.onSnapshot(F.query(F.collection(db,"chats",id,"messages"),F.orderBy("createdAt")),s=>{if(live2!=u)return;chats[u].l=s.docs.map(d=>toMsg(d.data()));markRead(u);paintWall()},e=>fail("Chat blocked, check your rules",e));
+unsub.pres=F.onSnapshot(F.doc(db,"users",o),s=>{seen=s.data()||null;showPres()});unsub.tick=setInterval(showPres,15000)}catch(e){fail("Could not open chat",e)}};
+const d5=draw;draw=a=>{d5(a);if(myUid&&pinged!=myUid)ping(true);if(tab=="Room"&&myUid&&page!=me.u){if(live2!=page)openLive(page);else showPres()}else if(live2)close2()};
+/* heartbeat */
+let pinged=null;const ping=on=>{if(myUid&&me.id==myUid&&me.u&&(pinged=myUid))F.setDoc(F.doc(db,"users",myUid),{online:on,lastSeen:Date.now()},{merge:true}).catch(()=>{})};
+document.addEventListener("visibilitychange",()=>ping(!document.hidden));addEventListener("pagehide",()=>ping(false));
+/* chat list and incoming calls, started after sign-in */
+const start=uid=>{myUid=uid;clearInterval(beat);ping(!document.hidden);beat=setInterval(()=>{if(!document.hidden)ping(true)},30000);
+unsub.list?.();unsub.ring?.();
+unsub.list=F.onSnapshot(F.query(F.collection(db,"chats"),F.where("members","array-contains",uid)),s=>{const read=lastRead();s.docs.forEach(x=>{const d=x.data(),o=d.members.find(m=>m!=uid),u=d.names?.[o];if(!u)return;uidOf[u]=o;folk[u]=folk[u]||[u,"",0,0];const c=chats[u]=chats[u]||{id:0,l:[]};if(live2!=u){c.l=[{t:d.lastText,at:d.lastAt,me:d.lastFrom==uid?1:0}];c.n=d.lastFrom!=uid&&d.lastAt>(read[u]||0)?1:0}});if(tab=="Chats"&&$("pl"))$("pl").innerHTML=rows()},e=>fail("Chats blocked, check your rules",e));
+unsub.ring=F.onSnapshot(F.query(F.collection(db,"calls"),F.where("members","array-contains",uid)),s=>s.docs.forEach(x=>incoming(x.id,x.data())),e=>fail("Calls blocked, check your rules",e));
+if(tab=="Room")draw()};
+loading.then(()=>fbAuth&&fbMod.onAuthStateChanged(fbAuth,u=>{if(u)start(u.uid);else{myUid=null;clearInterval(beat);close2()}}));
+/* ---- WebRTC calls ---- */
+let C=null;
+const callDoc=id=>F.doc(db,"calls",id);
+const screen2=(title,status,buttons)=>{let el=C.el;if(!el){el=C.el=document.createElement("div");el.className="call2";el.innerHTML='<video class="far" autoplay playsinline></video><video class="near" autoplay playsinline muted></video><div class="hd2"><h2></h2><p></p></div><div class="bt2"></div>';document.body.append(el)}el.querySelector("h2").textContent=title;el.querySelector("p").textContent=status;el.querySelector(".bt2").innerHTML=buttons};
+const controls=()=>`<button data-l="mute">Mute</button>${C.video?'<button data-l="cam">Camera</button>':""}<button class="no" data-l="end">End</button>`;
+const status2=t=>{const p=C?.el?.querySelector("p");if(p)p.textContent=t};
+const endCall=(tell=true,why)=>{if(!C)return;const c=C;C=null;if(tell)F.setDoc(callDoc(c.id),{status:"ended"},{merge:true}).catch(()=>{});c.stops.forEach(f=>f());c.stream?.getTracks().forEach(t=>t.stop());c.pc?.close();c.el?.remove();clearTimeout(c.timer);if(why)toast(why)};
+const peer=async(c,side)=>{c.stream=await navigator.mediaDevices.getUserMedia({audio:true,video:c.video?{facingMode:"user"}:false});if(C!==c){c.stream.getTracks().forEach(t=>t.stop());throw{message:"Call ended"}}
+const pc=c.pc=new RTCPeerConnection({iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}]});c.stream.getTracks().forEach(t=>pc.addTrack(t,c.stream));c.el.querySelector(".near").srcObject=c.video?c.stream:null;
+pc.ontrack=e=>{const v=c.el.querySelector(".far");v.srcObject=e.streams[0];v.play().catch(()=>{})};
+pc.onicecandidate=e=>{if(e.candidate)F.addDoc(F.collection(db,"calls",c.id,"ice"),{session:c.session,side,c:e.candidate.toJSON()}).catch(x=>fail("Call",x))};
+pc.onconnectionstatechange=()=>{if(C!==c)return;if(pc.connectionState=="connected"){clearTimeout(c.timer);status2("Connected")}if(pc.connectionState=="failed")endCall(true,"The call could not connect on this network.")};
+c.used=new Set();c.queue=[];c.add=()=>{if(!pc.remoteDescription)return;c.queue.splice(0).forEach(x=>pc.addIceCandidate(x).catch(()=>{}))};
+c.stops.push(F.onSnapshot(F.collection(db,"calls",c.id,"ice"),s=>{s.docs.forEach(d=>{const x=d.data();if(x.session!=c.session||x.side==side||c.used.has(d.id))return;c.used.add(d.id);c.queue.push(x.c)});c.add()}));return pc};
+const startCall=async video=>{const u=page;if(C)return;if(!myUid||u==me.u)return toast("Open another person’s chat to call.");const o=await findUid(u);if(!o)return toast("User not found.");
+const c=C={id:roomId(o),video,session:String(Date.now()),stops:[],out:true};screen2("@"+u,"Calling…","");c.el.querySelector(".bt2").innerHTML=controls();
+try{const pc=await peer(c,"a"),offer=await pc.createOffer();await pc.setLocalDescription(offer);
+await F.setDoc(callDoc(c.id),{members:[myUid,o],from:myUid,to:o,fromName:me.u,video,session:c.session,offer:{type:offer.type,sdp:offer.sdp},answer:null,status:"ringing",createdAt:Date.now()});
+c.stops.push(F.onSnapshot(callDoc(c.id),async s=>{const d=s.data();if(C!==c||!d||d.session!=c.session)return;if(d.status=="ended")return endCall(false,"Call ended");if(d.answer&&!pc.remoteDescription){await pc.setRemoteDescription(d.answer);status2("Connecting…");c.add()}}));
+c.timer=setTimeout(()=>endCall(true,"No answer"),45000)}catch(e){endCall(true,"Call failed: "+(e.name=="NotAllowedError"?"allow the microphone and camera.":e.message))}};
+function incoming(id,d){if(C){if(C.id==id&&!C.out&&d.session==C.session&&d.status=="ended")endCall(false,"Call ended");return}
+if(d.to!=myUid||d.status!="ringing"||Date.now()-d.createdAt>45000)return;C={id,video:d.video,session:d.session,stops:[],offer:d.offer};screen2("@"+d.fromName,d.video?"Incoming video call":"Incoming voice call",'<button class="no" data-l="end">Decline</button><button class="yes" data-l="accept">Accept</button>');C.timer=setTimeout(()=>endCall(false,"Missed call"),45000)}
+const accept=async()=>{const c=C;clearTimeout(c.timer);status2("Connecting…");c.el.querySelector(".bt2").innerHTML=controls();try{const pc=await peer(c,"b");await pc.setRemoteDescription(c.offer);const ans=await pc.createAnswer();await pc.setLocalDescription(ans);await F.setDoc(callDoc(c.id),{answer:{type:ans.type,sdp:ans.sdp},status:"accepted"},{merge:true});c.add()}catch(e){endCall(true,"Call failed: "+(e.name=="NotAllowedError"?"allow the microphone and camera.":e.message))}};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(!b||!C)return;const a=b.dataset.l;if(a=="end")endCall(true);if(a=="accept")accept();if(a=="mute"||a=="cam"){const t=C.stream?.getTracks().find(t=>t.kind==(a=="mute"?"audio":"video"));if(t){t.enabled=!t.enabled;b.style.background=t.enabled?"":"#fff6"}}});
+callScreen=startCall;
 draw();
 </script>
 </body></html>
