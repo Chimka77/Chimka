@@ -95,7 +95,7 @@ const ic={Home:"M3 11l9-8 9 8M5 10v10h14V10",Orders:"M3 7l9-4 9 4v10l-9 4-9-4zM3
 const order=Object.keys(ic); let last=0,verified=false,find="";
 $("nav").innerHTML='<i id="pill"></i>'+order.map(t=>`<button data-a="tab" data-v="${t}"><span>${svg(ic[t])}</span>${t}</button>`).join("");
 draw=function(anim){const a=$("app");a.innerHTML=views[tab]();
-const up={Product:"Home",Room:"Chats",Profile:"Home",Cart:"Home",User:"Chats",Deal:"Orders"}[tab]||tab,k=order.indexOf(up),btn=[...$("nav").querySelectorAll("button")];
+const up={Product:"Home",Room:"Chats",Profile:"Home",Cart:"Home",User:"Chats",Deal:"Orders",Pay:"Chats"}[tab]||tab,k=order.indexOf(up),btn=[...$("nav").querySelectorAll("button")];
 btn.forEach((b,i)=>b.classList.toggle("on",i==k));const p=$("pill"),b=btn[k];p.style.left=b.offsetLeft+"px";p.style.width=b.offsetWidth+"px";
 if(anim&&!matchMedia("(prefers-reduced-motion:reduce)").matches)a.animate([{opacity:0,transform:`translateX(${k<last?-28:28}px)`},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.2,.9,.25,1)"});last=k};
 const home=views.Home;views.Home=()=>`<div class="row" style="padding-top:12px"><b class="grow" style="font-size:20px">CBX Marketplace</b><button class="av" data-a="tab" data-v="Profile" aria-label="Profile">ME</button></div>`+home();
@@ -474,7 +474,7 @@ function isPlus(u){return u==me.u?verified:!!folk[u]?.[2]}
 const badge=u=>isPlus(u)?tick:"",stat=(n,l)=>`<div><b>${n}</b><span class="m">${l}</span></div>`,pv=u=>u==me.u&&me.pic?`<div class="av" style="width:84px;height:84px;background:url(${me.pic}) center/cover"></div>`:`<div class="av" style="width:84px;height:84px;font-size:32px">${esc(u[0]||"C").toUpperCase()}</div>`;
 const inCart=i=>cart[i.id]||0,add=views.Sell;
 views.Sell=()=>{if(mode=="add")return `<header><button data-m="home">‹ My Store</button></header>`+add();const l=mine();return `<h2>My Store</h2><div class="row">${pv(me.u)}<div class="stats">${stat(l.length,"posts")+stat(l.reduce((a,i)=>a+(i.views||0),0),"views")+stat(orders.filter(o=>o.room==me.u).length,"sales")}</div></div><p><b>${esc(me.n||me.u)} ${badge(me.u)}</b><br><span class="m">@${esc(me.u)}</span></p><button class="g full" data-m="add">+ Add product</button><div class="row" style="margin-top:10px"><button class="grow" data-u="${me.u}">View profile</button><button class="grow" data-m="share">Share store link</button></div><p class="m" id="sl" role="status"></p><h2>Your posts</h2>${l.slice().reverse().map(i=>`<div class="card"><div class="row" data-a="open" data-v="${i.id}"><div style="width:84px">${pic(i).replace("background:","font-size:60px;background:")}</div><div class="grow"><b>${esc(i.n)}</b><div class="price">${money(i.p)}</div><div class="m">${i.views||0} views · ${inCart(i)} in cart</div></div></div>${i.boost>Date.now()?`<p class="m">Boosted until ${new Date(i.boost).toLocaleString([], {weekday:"short",hour:"2-digit",minute:"2-digit"})} · ${PLANS[(i.tier||1)-1][3]}</p>`:`<button class="g full" data-b="boost" data-v="${i.id}">Boost post</button>`}</div>`).join("")||'<div class="empty"><svg viewBox="0 0 130 110"><path d="M30 40h70l8 62H22z" fill="#7b6cff"/><path d="M48 48V30a17 17 0 0134 0v18" fill="none" stroke="#e1459b" stroke-width="7" stroke-linecap="round"/><path d="M65 62v26M52 75h26" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg><b>Your shop is ready</b><p>Post your first item with photos and videos. Buyers can find it, chat you and pay safely.</p><button class="g full" data-m="add">Post my first item</button></div>'}`};
-views.User=()=>{const u=who,own=u==me.u,p=folk[u]||[own?me.n||u:u,"",0,0],l=items.filter(i=>i.s==u);return `<div class="top"><button data-m="back" aria-label="Back">‹</button><b style="flex:1;font-size:18px">${esc(u)} ${badge(u)}</b></div><div class="row">${pv(u)}<div class="stats">${stat(l.length,"products")+stat(own?0:p[3]+(follow[u]?1:0),"followers")+stat(own?Object.values(follow).filter(Boolean).length:0,"following")}</div></div><p><b>${esc(p[0])}</b><br>${esc(p[1])}</p>${own?'<button class="full" data-m="store">Open My Store</button>':`<div class="row"><button class="grow ${follow[u]?"":"g"}" data-a="follow" data-v="${u}">${follow[u]?"Following":"Follow"}</button><button class="grow" data-w="open" data-v="${u}">Message</button></div>`}<div class="g3">${l.map(i=>`<div data-a="open" data-v="${i.id}">${pic(i)}<span>${money(i.p)}</span></div>`).join("")}</div>${l.length?"":'<p class="m" style="text-align:center">No products yet.</p>'}`};
+views.User=()=>{const u=who,own=u==me.u,p=folk[u]||[own?me.n||u:u,"",0,0],l=items.filter(i=>i.s==u);return `<div class="top"><button data-m="back" aria-label="Back">‹</button><b style="flex:1;font-size:18px">${esc(u)} ${badge(u)}</b></div><div class="row">${pv(u)}<div class="stats">${stat(l.length,"products")+stat(window.fc?.(u,0)??0,"followers")+stat(window.fc?.(u,1)??0,"following")}</div></div><p><b>${esc(p[0])}</b><br>${esc(p[1])}</p>${own?'<button class="full" data-m="store">Open My Store</button>':`<div class="row"><button class="grow ${follow[u]?"":"g"}" data-a="follow" data-v="${u}">${follow[u]?"Following":"Follow"}</button><button class="grow" data-w="open" data-v="${u}">Message</button></div>`}<div class="g3">${l.map(i=>`<div data-a="open" data-v="${i.id}">${pic(i)}<span>${money(i.p)}</span></div>`).join("")}</div>${l.length?"":'<p class="m" style="text-align:center">No products yet.</p>'}`};
 ic.Sell="M4 9l1-5h14l1 5M4 9a2.700 2.700 0 005.300 0 2.700 2.700 0 005.400 0A2.700 2.700 0 0020 9M5 12v8h14v-8M10 20v-5h4v5";$("nav").querySelector('[data-v="Sell"]').innerHTML=`<span>${svg(ic.Sell)}</span>My Store`;
 const pm=pages[""];pages[""]=()=>{const h=pm(),a=h.indexOf("<h2>Your store"),b=h.indexOf("<h2>Account");return a<0?h:h.slice(0,a)+h.slice(b)};
 document.addEventListener("click",e=>{const u=e.target.closest("[data-u]");if(u){e.stopPropagation();who=u.dataset.u;if(tab!="User")prev=tab;if(ov)shut();tab="User";draw(1);scrollTo(0,0)}},true);
@@ -796,7 +796,7 @@ const findUid=async u=>{if(uidOf[u])return uidOf[u];const r=await F.getDocs(F.qu
 const paintWall=()=>{if(tab!="Room")return;const t=document.createElement("div");t.innerHTML=views.Room();const a=document.querySelector("#app .wall"),b=t.querySelector(".wall");if(a&&b){a.innerHTML=b.innerHTML;scrollTo(0,1e6)}};
 const toMsg=d=>({t:d.text||"",me:d.senderId==myUid?1:0,at:d.createdAt,...(d.audioData?{voice:d.duration,src:d.audioData}:{}),...(d.media?{u:d.media,v:!!d.isVideo}:{})});
 /* send */
-const post2=async(u,data,preview)=>{try{if(!myUid)throw{message:"Sign in first"};const o=await findUid(u);if(!o)throw{message:"User not found"};const id=roomId(o),at=Date.now();
+const post2=async(u,data,preview)=>{try{if(!myUid)throw{message:"Sign in first"};const o=await findUid(u);if(!o)throw{message:"User not found"};if(window.isBlocked?.(o))throw{message:"you blocked this person. Unblock to send"};const id=roomId(o),at=Date.now();
 await F.setDoc(F.doc(db,"chats",id),{members:[myUid,o],names:{[myUid]:me.u,[o]:u},lastText:preview,lastAt:at,lastFrom:myUid},{merge:true});
 await F.addDoc(F.collection(db,"chats",id,"messages"),{senderId:myUid,createdAt:at,...data})}catch(e){fail("Message not sent",e)}};
 const dataUrl=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
@@ -811,7 +811,7 @@ let seen=null;
 window.presence=()=>{if(!seen)return "";if(seen.online===true&&Date.now()-seen.lastSeen<75000)return "online";return seen.lastSeen?"last seen "+new Date(seen.lastSeen).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"offline"};
 const showPres=()=>{if($("pres"))$("pres").textContent=presence()};
 const openLive=async u=>{close2();live2=u;seen=null;markRead(u);try{const o=await findUid(u);if(!o||live2!=u)return;const id=roomId(o);
-unsub.msg=F.onSnapshot(F.query(F.collection(db,"chats",id,"messages"),F.orderBy("createdAt")),s=>{if(live2!=u)return;chats[u].l=s.docs.map(d=>toMsg(d.data()));markRead(u);paintWall()},e=>fail("Chat blocked, check your rules",e));
+unsub.msg=F.onSnapshot(F.query(F.collection(db,"chats",id,"messages"),F.orderBy("createdAt")),s=>{if(live2!=u)return;if(!chats[u])return;chats[u].l=s.docs.map(d=>d.data()).filter(d=>d.createdAt>(window.cutAt?.(id)||0)).map(toMsg);markRead(u);paintWall()},e=>fail("Chat blocked, check your rules",e));
 unsub.pres=F.onSnapshot(F.doc(db,"users",o),s=>{seen=s.data()||null;showPres()});unsub.tick=setInterval(showPres,15000)}catch(e){fail("Could not open chat",e)}};
 const d5=draw;draw=a=>{d5(a);if(myUid&&pinged!=myUid)ping(true);if(tab=="Room"&&myUid&&page!=me.u){if(live2!=page)openLive(page);else showPres()}else if(live2)close2()};
 /* heartbeat */
@@ -820,7 +820,7 @@ document.addEventListener("visibilitychange",()=>ping(!document.hidden));addEven
 /* chat list and incoming calls, started after sign-in */
 const start=uid=>{myUid=uid;clearInterval(beat);ping(!document.hidden);beat=setInterval(()=>{if(!document.hidden)ping(true)},30000);
 unsub.list?.();unsub.ring?.();
-unsub.list=F.onSnapshot(F.query(F.collection(db,"chats"),F.where("members","array-contains",uid)),s=>{const read=lastRead();s.docs.forEach(x=>{const d=x.data(),o=d.members.find(m=>m!=uid),u=d.names?.[o];if(!u)return;uidOf[u]=o;folk[u]=folk[u]||[u,"",0,0];const c=chats[u]=chats[u]||{id:0,l:[]};if(live2!=u){c.l=[{t:d.lastText,at:d.lastAt,me:d.lastFrom==uid?1:0}];c.n=d.lastFrom!=uid&&d.lastAt>(read[u]||0)?1:0}});if(tab=="Chats"&&$("pl"))$("pl").innerHTML=rows()},e=>fail("Chats blocked, check your rules",e));
+unsub.list=F.onSnapshot(F.query(F.collection(db,"chats"),F.where("members","array-contains",uid)),s=>{const read=lastRead();s.docs.forEach(x=>{const d=x.data(),o=d.members.find(m=>m!=uid),u=d.names?.[o];if(!u)return;uidOf[u]=o;folk[u]=folk[u]||[u,"",0,0];if(window.hiddenChat?.(o,d.lastAt)&&live2!=u){delete chats[u];return}const c=chats[u]=chats[u]||{id:0,l:[]};if(live2!=u){c.l=[{t:d.lastText,at:d.lastAt,me:d.lastFrom==uid?1:0}];c.n=d.lastFrom!=uid&&d.lastAt>(read[u]||0)?1:0}});if(tab=="Chats"&&$("pl"))$("pl").innerHTML=rows()},e=>fail("Chats blocked, check your rules",e));
 unsub.ring=F.onSnapshot(F.query(F.collection(db,"calls"),F.where("members","array-contains",uid)),s=>s.docs.forEach(x=>incoming(x.id,x.data())),e=>fail("Calls blocked, check your rules",e));
 if(tab=="Room")draw()};
 loading.then(()=>fbAuth&&fbMod.onAuthStateChanged(fbAuth,u=>{if(u)start(u.uid);else{myUid=null;clearInterval(beat);close2()}}));
@@ -831,24 +831,99 @@ const screen2=(title,status,buttons)=>{let el=C.el;if(!el){el=C.el=document.crea
 const controls=()=>`<button data-l="mute">Mute</button>${C.video?'<button data-l="cam">Camera</button>':""}<button class="no" data-l="end">End</button>`;
 const status2=t=>{const p=C?.el?.querySelector("p");if(p)p.textContent=t};
 const endCall=(tell=true,why)=>{if(!C)return;const c=C;C=null;if(tell)F.setDoc(callDoc(c.id),{status:"ended"},{merge:true}).catch(()=>{});c.stops.forEach(f=>f());c.stream?.getTracks().forEach(t=>t.stop());c.pc?.close();c.el?.remove();clearTimeout(c.timer);if(why)toast(why)};
-const peer=async(c,side)=>{c.stream=await navigator.mediaDevices.getUserMedia({audio:true,video:c.video?{facingMode:"user"}:false});if(C!==c){c.stream.getTracks().forEach(t=>t.stop());throw{message:"Call ended"}}
-const pc=c.pc=new RTCPeerConnection({iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}]});c.stream.getTracks().forEach(t=>pc.addTrack(t,c.stream));c.el.querySelector(".near").srcObject=c.video?c.stream:null;
-pc.ontrack=e=>{const v=c.el.querySelector(".far");v.srcObject=e.streams[0];v.play().catch(()=>{})};
+const peer=async(c,side)=>{c.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:c.video?{facingMode:"user"}:false});if(C!==c){c.stream.getTracks().forEach(t=>t.stop());throw{message:"Call ended"}}
+const pc=c.pc=new RTCPeerConnection({iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}]});c.stream.getTracks().forEach(t=>pc.addTrack(t,c.stream));const near=c.el.querySelector(".near");near.muted=true;near.volume=0;near.srcObject=c.video?new MediaStream(c.stream.getVideoTracks()):null;
+pc.ontrack=e=>{const v=c.el.querySelector(".far");v.muted=false;v.playsInline=true;if(v.srcObject!==e.streams[0])v.srcObject=e.streams[0];v.play().catch(()=>toast("Tap the screen to hear the call."));c.el.onclick=()=>v.play().catch(()=>{})};
 pc.onicecandidate=e=>{if(e.candidate)F.addDoc(F.collection(db,"calls",c.id,"ice"),{session:c.session,side,c:e.candidate.toJSON()}).catch(x=>fail("Call",x))};
 pc.onconnectionstatechange=()=>{if(C!==c)return;if(pc.connectionState=="connected"){clearTimeout(c.timer);status2("Connected")}if(pc.connectionState=="failed")endCall(true,"The call could not connect on this network.")};
 c.used=new Set();c.queue=[];c.add=()=>{if(!pc.remoteDescription)return;c.queue.splice(0).forEach(x=>pc.addIceCandidate(x).catch(()=>{}))};
 c.stops.push(F.onSnapshot(F.collection(db,"calls",c.id,"ice"),s=>{s.docs.forEach(d=>{const x=d.data();if(x.session!=c.session||x.side==side||c.used.has(d.id))return;c.used.add(d.id);c.queue.push(x.c)});c.add()}));return pc};
-const startCall=async video=>{const u=page;if(C)return;if(!myUid||u==me.u)return toast("Open another person’s chat to call.");const o=await findUid(u);if(!o)return toast("User not found.");
+const startCall=async video=>{const u=page;if(C)return;if(!myUid||u==me.u)return toast("Open another person’s chat to call.");const o=await findUid(u);if(!o)return toast("User not found.");if(window.isBlocked?.(o))return toast("Unblock this person to call them.");
 const c=C={id:roomId(o),video,session:String(Date.now()),stops:[],out:true};screen2("@"+u,"Calling…","");c.el.querySelector(".bt2").innerHTML=controls();
 try{const pc=await peer(c,"a"),offer=await pc.createOffer();await pc.setLocalDescription(offer);
 await F.setDoc(callDoc(c.id),{members:[myUid,o],from:myUid,to:o,fromName:me.u,video,session:c.session,offer:{type:offer.type,sdp:offer.sdp},answer:null,status:"ringing",createdAt:Date.now()});
 c.stops.push(F.onSnapshot(callDoc(c.id),async s=>{const d=s.data();if(C!==c||!d||d.session!=c.session)return;if(d.status=="ended")return endCall(false,"Call ended");if(d.answer&&!pc.remoteDescription){await pc.setRemoteDescription(d.answer);status2("Connecting…");c.add()}}));
 c.timer=setTimeout(()=>endCall(true,"No answer"),45000)}catch(e){endCall(true,"Call failed: "+(e.name=="NotAllowedError"?"allow the microphone and camera.":e.message))}};
-function incoming(id,d){if(C){if(C.id==id&&!C.out&&d.session==C.session&&d.status=="ended")endCall(false,"Call ended");return}
+function incoming(id,d){if(window.isBlocked?.(d.from))return;if(C){if(C.id==id&&!C.out&&d.session==C.session&&d.status=="ended")endCall(false,"Call ended");return}
 if(d.to!=myUid||d.status!="ringing"||Date.now()-d.createdAt>45000)return;C={id,video:d.video,session:d.session,stops:[],offer:d.offer};screen2("@"+d.fromName,d.video?"Incoming video call":"Incoming voice call",'<button class="no" data-l="end">Decline</button><button class="yes" data-l="accept">Accept</button>');C.timer=setTimeout(()=>endCall(false,"Missed call"),45000)}
 const accept=async()=>{const c=C;clearTimeout(c.timer);status2("Connecting…");c.el.querySelector(".bt2").innerHTML=controls();try{const pc=await peer(c,"b");await pc.setRemoteDescription(c.offer);const ans=await pc.createAnswer();await pc.setLocalDescription(ans);await F.setDoc(callDoc(c.id),{answer:{type:ans.type,sdp:ans.sdp},status:"accepted"},{merge:true});c.add()}catch(e){endCall(true,"Call failed: "+(e.name=="NotAllowedError"?"allow the microphone and camera.":e.message))}};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(!b||!C)return;const a=b.dataset.l;if(a=="end")endCall(true);if(a=="accept")accept();if(a=="mute"||a=="cam"){const t=C.stream?.getTracks().find(t=>t.kind==(a=="mute"?"audio":"video"));if(t){t.enabled=!t.enabled;b.style.background=t.enabled?"":"#fff6"}}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(!b||!C)return;const a=b.dataset.l;if(a=="end")endCall(true);if(a=="accept"){C.el.querySelector(".far").play().catch(()=>{});accept()}if(a=="mute"||a=="cam"){const t=C.stream?.getTracks().find(t=>t.kind==(a=="mute"?"audio":"video"));if(t){t.enabled=!t.enabled;b.style.background=t.enabled?"":"#fff6"}}});
 callScreen=startCall;
 draw();
 </script>
+<script>
+/* ===== Vault: buyer page and seller page ===== */
+let role2=null,deal2=null,dealOff=null,form2={},peer2=null;
+const vaultOpen=async()=>{const u=page;peer2=u;role2=null;deal2=null;form2={};tab="Pay";draw(1);try{const o=await findUid(u);if(!o||peer2!=u)return;dealOff?.();dealOff=F.onSnapshot(F.doc(db,"chats",roomId(o)),s=>{deal2=s.data()?.deal||null;if(tab=="Pay")draw()},e=>fail("Vault",e))}catch(e){fail("Vault",e)}};
+const field=(k,l,t="text")=>`<label class="m">${l}</label><input data-pf="${k}" type="${t}" value="${esc(form2[k]??deal2?.[k]??"")}">`;
+views.Pay=()=>{const u=peer2,head=`<div class="top"><button data-v2="back" aria-label="Back">✕</button><h1>${role2=="buyer"?"Buyer page":role2=="seller"?"Seller page":"CBX Vault"}</h1></div>`;
+if(!role2)return head+`<h2>Are you buying or selling?</h2><p class="m">Deal with @${esc(u)}</p><button class="g full" data-v2="buyer" style="padding:22px;font-size:17px">I’m buying</button><button class="full" data-v2="seller" style="padding:22px;font-size:17px">I’m selling</button>`;
+const mine2=deal2&&(role2=="buyer"?deal2.buyer:deal2.seller)==myUid,clash=deal2&&!mine2;
+const info=deal2?`<div class="card"><b>${esc(deal2.item)}</b><div class="price">${money(+deal2.amount)}</div><div class="m">Not paid: the Vault is not connected yet.</div></div>`:'<div class="card">No deal yet.</div>';
+if(clash)return head+`<div class="card">You and @${esc(u)} chose the same side for this deal. One of you must be the buyer and the other the seller.</div>${info}<button class="full" data-v2="reset">Start a new deal</button>`;
+if(role2=="buyer")return head+info+field("item","What are you buying?")+field("amount","Agreed amount (₦)","number")+`<button class="g full" data-v2="save">Save deal</button><button class="full" data-v2="pay">Pay into Vault</button><h2>From the seller</h2>${deal2?.driver?`<div class="card"><b>${esc(deal2.driver)}</b><div><a href="tel:${esc(deal2.phone)}">${esc(deal2.phone)}</a></div><div class="m">${esc(deal2.park||"")} · about ${esc(deal2.hours||"?")} hours</div></div>`:'<p class="m">Delivery details will show here. Photos the seller sends are in your chat.</p>'}<p id="pe2" role="alert"></p>`;
+return head+info+`<div class="card"><b>Don’t send any goods yet.</b><p class="m">No money is in the Vault until payments are switched on.</p></div>`+field("item","What are you selling?")+field("amount","Price (₦)","number")+`<h2>Delivery details</h2>`+field("driver","Driver’s name")+field("phone","Driver’s phone","tel")+field("park","Motor park")+field("hours","Hours to arrive","number")+`<label class="pick" style="display:block;margin-bottom:10px">Send a photo to the buyer<input id="pp2" type="file" accept="image/*" hidden></label><button class="g full" data-v2="save">Send details to buyer</button><p id="pe2" role="alert"></p>`};
+document.addEventListener("input",e=>{const k=e.target.dataset.pf;if(k)form2[k]=e.target.value});
+document.addEventListener("click",e=>{if(!e.target.closest('[data-w="co"]'))return;e.stopPropagation();vaultOpen()},true);
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-v2]");if(!b)return;const a=b.dataset.v2,say3=t=>{if($("pe2"))$("pe2").textContent=t};
+if(a=="buyer"||a=="seller"){role2=a;return draw(1)}
+if(a=="back"){dealOff?.();page=peer2;tab="Room";return draw(1)}
+if(a=="pay")return toast("Payments open soon. Please don’t send money to anyone for this deal.");
+try{const id=roomId(await findUid(peer2)),o=await findUid(peer2),ref=F.doc(db,"chats",id),base={members:[myUid,o],names:{[myUid]:me.u,[o]:peer2}};
+if(a=="reset"){form2={};await F.setDoc(ref,{...base,deal:null},{merge:true});deal2=null;return draw()}
+const v=k=>String(form2[k]??deal2?.[k]??"").trim();if(!v("item")||!(+v("amount")>0))return say3("Add the item and the amount.");
+const d={item:v("item"),amount:+v("amount"),driver:v("driver"),phone:v("phone"),park:v("park"),hours:v("hours"),buyer:role2=="buyer"?myUid:o,seller:role2=="seller"?myUid:o};
+await F.setDoc(ref,{...base,deal:d,lastText:"🔒 Vault deal: "+d.item,lastAt:Date.now(),lastFrom:myUid},{merge:true});deal2=d;say3("Saved ✓ @"+peer2+" can see it.")}catch(x){fail("Vault",x)}});
+const shrink=async f=>{const im=new Image();im.src=URL.createObjectURL(f);await im.decode();const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.7)};
+document.addEventListener("change",async e=>{if(e.target.id!="pp2")return;const f=e.target.files[0];if(!f)return;try{await post2(peer2,{media:await shrink(f),isVideo:false},"📷 Photo");toast("Photo sent to @"+esc(peer2))}catch(x){fail("Photo",x)}});
+/* ===== Status shared through Firestore ===== */
+let stOff=[],stKey="",stBy={},seenIds=new Set();
+const rebuild=()=>{const keep=Object.values(stBy).flat().filter(x=>x.expiresAt>Date.now()&&!window.isBlocked?.(x.uid));posts.forEach(p=>{if(p.seen&&p.id)seenIds.add(p.id)});posts.length=0;keep.forEach(x=>{const u=x.uid==myUid?me.u:x.username;folk[u]=folk[u]||[u,"",0,0];posts.push({id:x.id,u,t:x.caption||"",at:x.createdAt,bg:x.bg,seen:seenIds.has(x.id),m:x.mediaUrl?{u:x.mediaUrl,v:!!x.isVideo}:undefined})});if(tab=="Status"&&!ov)draw()};
+const watchStatus=()=>{if(!myUid)return;const ids=[myUid,...new Set(Object.keys(chats).map(u=>uidOf[u]).filter(Boolean))],key=ids.slice().sort().join();if(key==stKey)return;stKey=key;stOff.forEach(f=>f());stOff=[];stBy={};
+for(let n=0;n<ids.length;n+=30){stOff.push(F.onSnapshot(F.query(F.collection(db,"statuses"),F.where("uid","in",ids.slice(n,n+30))),s=>{stBy[n]=s.docs.map(d=>({...d.data(),id:d.id}));rebuild()},e=>fail("Status blocked, check your rules",e)))}};
+setInterval(watchStatus,1500);
+document.addEventListener("click",async e=>{if(!e.target.closest('[data-s="pub"]'))return;e.stopPropagation();const caption=$("cap").value.trim(),m=draft.m,bg=colors[ci];if(!caption&&!m)return;if(!myUid)return toast("Sign in first.");shut();toast("Posting status…");
+try{let mediaUrl="",isVideo=false;if(m){const blob=await (await fetch(m.u)).blob();isVideo=m.v;mediaUrl=isVideo?await dataUrl(blob):await shrink(blob);if(mediaUrl.length>900000)return toast("That video is too big. Use a very short one.")}
+const at=Date.now();await F.addDoc(F.collection(db,"statuses"),{uid:myUid,username:me.u,mediaUrl,isVideo,caption:caption.slice(0,700),bg,createdAt:at,expiresAt:at+864e5});toast("Status posted ✓")}catch(x){fail("Status not posted",x)}},true);
+/* ===== Followers from Firestore ===== */
+const counts={};
+window.fc=(u,k)=>{const c=counts[u];if(!c||Date.now()-c.at>8000){counts[u]={...(c||{n:["–","–"]}),at:Date.now()};(async()=>{try{const id=u==me.u?myUid:await findUid(u);if(!id)return;const get=async f=>(await F.getDocs(F.query(F.collection(db,"follows"),F.where(f,"==",id)))).docs.length;counts[u]={n:[await get("following"),await get("follower")],at:Date.now()};if(tab=="User")draw()}catch(e){fail("Followers",e)}})()}return counts[u].n[k]};
+document.addEventListener("click",async e=>{const b=e.target.closest('[data-a="follow"]');if(!b||!myUid)return;const u=b.dataset.v,on=!!follow[u];try{const id=await findUid(u);if(!id)return;const ref=F.doc(db,"follows",myUid+"__"+id);on?await F.setDoc(ref,{follower:myUid,following:id,username:u}):await F.deleteDoc(ref);delete counts[u];delete counts[me.u];draw()}catch(x){follow[u]=!on;draw();fail("Follow not saved",x)}});
+loading.then(()=>fbAuth&&fbMod.onAuthStateChanged(fbAuth,async u=>{if(!u){stOff.forEach(f=>f());stOff=[];stKey="";posts.length=0;return}try{const s=await F.getDocs(F.query(F.collection(db,"follows"),F.where("follower","==",u.uid)));s.docs.forEach(d=>follow[d.data().username]=true)}catch(e){}}));
+draw();
+</script>
+<script>
+/* ===== Delete chat (for me) and Block ===== */
+let cleared={},blocked=new Set(),privOff=null,blkOff=null,hold2=null,held=false;
+window.cutAt=id=>cleared[id]||0;
+window.hiddenChat=(o,at)=>at<=window.cutAt(roomId(o));
+window.isBlocked=o=>!!o&&blocked.has(o);
+const prune=()=>{Object.keys(chats).forEach(u=>{const o=uidOf[u];if(o&&chats[u].l.length&&hiddenChat(o,chats[u].l.at(-1).at)&&!(tab=="Room"&&page==u))delete chats[u]});if(tab=="Chats"&&$("pl"))$("pl").innerHTML=rows()};
+loading.then(()=>fbAuth&&fbMod.onAuthStateChanged(fbAuth,u=>{privOff?.();blkOff?.();cleared={};blocked=new Set();if(!u)return;
+privOff=F.onSnapshot(F.doc(db,"private",u.uid),s=>{cleared=s.data()?.cleared||{};prune()},e=>fail("Privacy data blocked, check your rules",e));
+blkOff=F.onSnapshot(F.query(F.collection(db,"blocks"),F.where("blocker","==",u.uid)),s=>{blocked=new Set(s.docs.map(d=>d.data().blocked));if(tab=="Room"||tab=="Chats")draw()},e=>fail("Blocking blocked, check your rules",e))}));
+const menu=async u=>{if(u==me.u)return;const o=await findUid(u);if(!o)return;const b=isBlocked(o);
+sheet(`<h3>@${esc(u)}</h3>${tab=="Room"?`<button class="li" data-w="save" data-bk="close"><span>${saved[u]?"Rename contact":"Save contact"}</span></button>`:""}<button class="li" data-bk="askdel" data-v="${u}"><span>Delete chat</span></button><button class="li" data-bk="${b?"unblock":"askblock"}" data-v="${u}"><span style="color:#f43f5e">${b?"Unblock":"Block"} @${esc(u)}</span></button>`)};
+const confirm2=(u,title,text,action,label)=>sheet(`<h3>${title}</h3><p>${text}</p><button class="g full" style="background:#e5243f" data-bk="${action}" data-v="${u}">${label}</button><button class="full" data-d="shut">Cancel</button>`);
+document.addEventListener("click",async e=>{if(held){held=false;e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-bk]");if(!b)return;const a=b.dataset.bk,u=b.dataset.v;
+if(a=="close")return unsheet();if(a=="menu")return menu(page);
+if(a=="askdel")return confirm2(u,"Delete this chat?","It is removed for you only. The other person keeps their copy.","del","Delete chat");
+if(a=="askblock")return confirm2(u,"Block @"+esc(u)+"?","They won’t be able to message or call you. They are not told.","block","Block");
+try{const o=await findUid(u);if(!o||!myUid)return;unsheet();
+if(a=="del"){cleared={...cleared,[roomId(o)]:Date.now()};delete chats[u];delete saved[u];if(tab=="Room")close2();tab="Chats";draw(1);await F.setDoc(F.doc(db,"private",myUid),{cleared},{merge:true});toast("Chat deleted")}
+const ref=F.doc(db,"blocks",myUid+"__"+o);
+if(a=="block"){await F.setDoc(ref,{blocker:myUid,blocked:o,username:u});blocked.add(o);draw();toast("@"+esc(u)+" blocked")}
+if(a=="unblock"){await F.deleteDoc(ref);blocked.delete(o);draw();toast("@"+esc(u)+" unblocked")}}catch(x){fail("That did not work",x)}});
+/* press and hold a chat in the list */
+const stop=()=>clearTimeout(hold2);
+document.addEventListener("pointerdown",e=>{held=false;const row=tab=="Chats"&&e.target.closest("#pl .wr");if(!row)return;hold2=setTimeout(()=>{held=true;menu(row.dataset.v)},550)});
+["pointerup","pointercancel","scroll"].forEach(n=>document.addEventListener(n,stop,true));
+document.addEventListener("pointermove",e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>6)stop()});
+document.addEventListener("contextmenu",e=>{if(e.target.closest("#pl .wr"))e.preventDefault()});
+const room9=views.Room;views.Room=()=>{let h=room9();const u=page;if(u==me.u)return h;h=h.replace(/<button class="cbtn" data-w="save"[\s\S]*?<\/button>/,'<button class="cbtn" data-bk="menu" aria-label="More options" style="width:40px;font-size:20px">⋮</button>');
+return isBlocked(uidOf[u])?h.replace('<div class="wall">',`<div class="card" style="text-align:center">You blocked this contact. <button data-bk="unblock" data-v="${u}">Unblock</button></div><div class="wall">`):h};
+draw();
+</script>
+<style>#pl .wr{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style>
 </body></html>
