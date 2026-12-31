@@ -364,7 +364,7 @@ stage.onpointerdown=()=>hold=Date.now();stage.onpointerup=e=>{const short=Date.n
 timer=setInterval(()=>{if(hold||document.activeElement?.id=="sr"||document.querySelector(".sheet"))return;bar.style.width=(t+=1)+"%";if(t>=100)go(1)},60)};
 let draft={},ci=0;
 document.addEventListener("input",e=>{if(e.target.id=="w2"){find=e.target.value;$("pl").innerHTML=rows()}});
-document.addEventListener("change",e=>{const f=e.target.id=="cs"&&e.target.files[0];if(!f)return;draft={m:{u:URL.createObjectURL(f),v:f.type.startsWith("video")}};over(`<div><button data-s="x">✕</button></div><div class="stage">${tag(draft.m)}</div><div class="row"><input id="cap" class="grow" placeholder="Add a caption…"><button class="g" data-s="pub">➤</button></div>`)});
+document.addEventListener("change",e=>{const f=e.target.id=="cs"&&e.target.files[0];if(!f)return;if(window.editStatus)return window.editStatus(f);draft={m:{u:URL.createObjectURL(f),v:f.type.startsWith("video")}};over(`<div><button data-s="x">✕</button></div><div class="stage">${tag(draft.m)}</div><div class="row"><input id="cap" class="grow" placeholder="Add a caption…"><button class="g" data-s="pub">➤</button></div>`)});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;const x=b.dataset.s,v=b.dataset.v;
 if(x=="f"){filt=v;draw()}
 if(x=="new"){$("w2").focus();$("pl").innerHTML=ppl().map(u=>`<div class="wr" data-w="open" data-v="${u}">${av(u)}<b>${nm(u)}</b></div>`).join("")}
@@ -425,7 +425,7 @@ draw(1);
 const ico=d=>`<svg class="ic" viewBox="0 0 24 24"><path d="${d}"/></svg>`,camI="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 100 7 3.500 3.500 0 000-7z",flipI="M4 9a8 8 0 0114-3l2 2M20 4v4h-4M20 15a8 8 0 01-14 3l-2-2M4 20v-4h4",picI="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4";
 let stream=null,facing="environment",rec=null,hold=null;
 const stopCam=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null};
-const preview=(blob,v)=>{stopCam();draft={m:{u:URL.createObjectURL(blob),v}};over(`<div><button data-s="x">✕</button></div><div class="stage">${tag(draft.m)}</div><div class="row"><input id="cap" class="grow" placeholder="Add a caption…"><button class="g" data-s="pub">➤</button></div>`)};
+const preview=(blob,v)=>{stopCam();if(window.editStatus)return window.editStatus(blob);draft={m:{u:URL.createObjectURL(blob),v}};over(`<div><button data-s="x">✕</button></div><div class="stage">${tag(draft.m)}</div><div class="row"><input id="cap" class="grow" placeholder="Add a caption…"><button class="g" data-s="pub">➤</button></div>`)};
 async function openCam(){stopCam();over("");ov.className="cam";ov.innerHTML=`<video autoplay playsinline muted></video><div class="bar1" style="top:env(safe-area-inset-top,0px)"><button class="rnd" data-k="x" aria-label="Close">✕</button></div><div class="bar1" style="bottom:20px"><label class="rnd" aria-label="Gallery">${ico(picI)}<input id="cs" type="file" accept="image/*,video/*" hidden></label><button class="shut" aria-label="Tap for photo, hold for video"></button><button class="rnd" data-k="flip" aria-label="Flip camera">${ico(flipI)}</button></div><p id="cm" style="position:absolute;left:30px;right:30px;bottom:110px;text-align:center">Tap for photo, hold for video</p>`;
 const me0=ov;try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:true});if(ov!==me0){s.getTracks().forEach(t=>t.stop());return}stream=s;ov.querySelector("video").srcObject=s}
 catch(e){if(ov===me0)$("cm").innerHTML=`The camera is blocked in this preview.<br><br><label class="g" style="display:inline-block;padding:13px 20px;border-radius:24px">Open phone camera<input id="cs" type="file" accept="image/*,video/*" capture="environment" hidden></label>`}}
@@ -825,26 +825,31 @@ loading.then(()=>fbAuth&&fbMod.onAuthStateChanged(fbAuth,u=>{if(u)start(u.uid);e
 /* ---- WebRTC calls ---- */
 /* TURN: paste your relay here. Without one, many mobile networks cannot connect a call.
    Example: {urls:"turn:HOST:3478",username:"USER",credential:"PASSWORD"} */
-const TURN_SERVERS=[];
+const TURN_URL="https://cbx-api.chimkabrayant62.workers.dev/turn-credentials";
+const STUN_ONLY=[{urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]}];
+let relayOk=false;
+/* fresh relay details for every call; if the server can't be reached, try a direct call */
+const iceList=async()=>{const stop=new AbortController(),t=setTimeout(()=>stop.abort(),6000);try{const res=await fetch(TURN_URL,{signal:stop.signal,cache:"no-store"});if(!res.ok)throw new Error("status "+res.status);const{iceServers}=await res.json();if(!iceServers?.length)throw new Error("empty reply");relayOk=true;return iceServers}catch(e){relayOk=false;log("TURN server",e);toast("Call relay not reachable. The call may not connect.");return STUN_ONLY}finally{clearTimeout(t)}};
 let C=null;
 const callDoc=id=>F.doc(db,"calls",id),log=(w,e)=>console.error("[call] "+w,e||""),put=(c,data)=>F.setDoc(callDoc(c.id),data,{merge:true}).catch(e=>log("signalling",e));
 const screen2=(title,status,buttons)=>{let el=C.el;if(!el){el=C.el=document.createElement("div");el.className="call2";el.innerHTML=`<video class="far" autoplay playsinline></video><video class="near" autoplay playsinline muted></video><div class="top3"><button data-l="min" aria-label="Minimise">${ico("M4 20l6-6M10 19v-5H5M20 4l-6 6M14 5v5h5")}</button><div><h2></h2><p></p></div><span></span></div><div class="face"><i></i><i></i><div class="who4"></div></div><div class="bt2"></div>`;document.body.append(el);const who4=el.querySelector(".who4"),far=el.querySelector(".far");who4.textContent=title.replace("@","")[0].toUpperCase();far.onplaying=()=>{};window.peerFace?.(C.peer).then(u=>{if(u){who4.textContent="";who4.style.backgroundImage=`url("${u}")`}})}el.querySelector("h2").textContent=title.replace("@","");el.querySelector("p").textContent=status;const bt=el.querySelector(".bt2");bt.classList.toggle("ring",buttons.includes('data-l="accept"'));bt.innerHTML=buttons};
 const ctl2=(a,label,d,cls="")=>`<div class="cwrap"><button class="${cls}" data-l="${a}" aria-label="${label}">${ico(d)}</button>${label}</div>`;
-const controls=()=>ctl2("loud","Speaker","M4 9h4l5-4v14l-5-4H4zM17 8a6 6 0 010 8M19 5a10 10 0 010 14")+ctl2("cam","Video",I.vd)+ctl2("mute","Mute",I.mic)+ctl2("more","More","M5 12h.01M12 12h.01M19 12h.01")+ctl2("share","Share","M3 5h18v12H3zM8 21h8M12 14V8m-3 3l3-3 3 3")+ctl2("end","End",I.ph,"no");
+const controls=()=>ctl2("loud","Speaker","M4 9h4l5-4v14l-5-4H4zM17 8a6 6 0 010 8M19 5a10 10 0 010 14")+ctl2("cam","Video",I.vd)+ctl2("mute","Mute",I.mic)+ctl2("flip","Flip",flipI)+ctl2("share","Share","M3 5h18v12H3zM8 21h8M12 14V8m-3 3l3-3 3 3")+ctl2("end","End",I.ph,"no");
 const status2=t=>{const p=C?.el?.querySelector("p");if(p)p.textContent=t};
 const endCall=(tell=true,why)=>{const c=C;if(!c)return;C=null;if(tell)put(c,{status:"ended",endedSession:c.session});c.stops.forEach(f=>f());c.stream?.getTracks().forEach(t=>t.stop());c.pc?.close();c.el?.remove();clearTimeout(c.timer);clearTimeout(c.retry);clearInterval(c.beat);if(why)toast(why)};
 const stateOf=pc=>["connected","completed"].includes(pc.iceConnectionState)||pc.connectionState=="connected"?"up":pc.iceConnectionState=="failed"||pc.connectionState=="failed"?"failed":pc.iceConnectionState=="disconnected"?"lost":"wait";
 const onState=c=>{if(C!==c||!c.pc)return;const s=stateOf(c.pc);
-if(s=="up"){c.up=true;c.tries=0;c.pong=Date.now();clearTimeout(c.timer);clearTimeout(c.retry);c.retry=0;return tick(c)}
+if(s=="up"){c.up=true;c.tries=0;c.pong=Date.now();clearTimeout(c.timer);clearTimeout(c.retry);c.retry=0;return callTick(c)}
 if(s=="lost"||s=="failed"){status2(c.up?"Reconnecting…":"Connecting…");if(!c.retry)c.retry=setTimeout(()=>{c.retry=0;recover(c)},s=="failed"?0:3000)}};
 const recover=async c=>{if(C!==c||!c.pc||stateOf(c.pc)=="up"&&Date.now()-c.pong<12000)return;
-if(++c.tries>4)return endCall(true,TURN_SERVERS.length?"The call could not connect.":"This network blocks direct calls. A TURN relay is needed.");
+if(++c.tries>4)return endCall(true,relayOk?"The call could not connect.":"The call relay could not be reached.");
 status2(c.up?"Reconnecting…":"Connecting…");
 try{if(!c.out)await put(c,{restart:Date.now()});else if(c.pc.signalingState=="stable"){const o=await c.pc.createOffer({iceRestart:true});await c.pc.setLocalDescription(o);await put(c,{offer:{type:o.type,sdp:o.sdp},rev:++c.rev,answer:null})}}catch(e){log("ICE restart",e)}
 clearTimeout(c.retry);c.retry=setTimeout(()=>{c.retry=0;recover(c)},8000)};
 const peer=async c=>{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:c.video?{facingMode:"user"}:false});
 if(C!==c){stream.getTracks().forEach(t=>t.stop());throw{message:"Call ended"}}c.stream=stream;
-const pc=c.pc=new RTCPeerConnection({iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},...TURN_SERVERS]});stream.getTracks().forEach(t=>pc.addTrack(t,stream));if(c.out&&!c.video)pc.addTransceiver("video",{direction:"sendrecv",streams:[stream]});c.myCam=c.video;c.peerCam=c.video;
+const iceServers=await iceList();if(C!==c)throw{message:"Call ended"};
+const pc=c.pc=new RTCPeerConnection({iceServers,iceCandidatePoolSize:4});stream.getTracks().forEach(t=>pc.addTrack(t,stream));if(c.out&&!c.video)pc.addTransceiver("video",{direction:"sendrecv",streams:[stream]});c.myCam=c.video;c.peerCam=c.video;
 const near=c.el.querySelector(".near");near.muted=true;near.volume=0;near.srcObject=c.video?new MediaStream(stream.getVideoTracks()):null;
 c.remote=new MediaStream();pc.ontrack=e=>{const v=c.el.querySelector(".far");c.remote.addTrack(e.track);v.muted=false;v.playsInline=true;v.srcObject=c.remote;v.play().catch(()=>{});c.el.onclick=()=>v.play().catch(()=>{});ui(c)};
 pc.onicecandidate=e=>{if(e.candidate)F.addDoc(F.collection(db,"calls",c.id,"ice"),{session:c.session,side:c.out?"a":"b",c:e.candidate.toJSON()}).catch(x=>log("sending candidate",x))};
@@ -873,7 +878,7 @@ if(C){if(C.id==id&&(d.endedSession==C.session||d.session==C.session&&d.status=="
 if(!(C.out&&C.id==id&&d.from!=myUid&&d.status=="ringing"&&!C.pc?.remoteDescription))return;if(myUid<d.from){if(C.doc)put(C,C.doc);return}endCall(false)}
 if(d.to!=myUid||d.status!="ringing"||Date.now()-d.createdAt>90000)return;
 const c=C=fresh({id,peer:d.from,video:d.video,session:d.session,offer:d.offer});screen2("@"+d.fromName,d.video?"Incoming video call":"Incoming voice call",ctl2("end","Decline",I.ph,"no")+ctl2("accept","Accept",I.ph,"yes"));c.timer=setTimeout(()=>endCall(false,"Missed call"),45000)}
-const accept=async()=>{const c=C;if(!c||c.accepted)return;c.accepted=true;clearTimeout(c.timer);status2("Connecting…");c.el.querySelector(".bt2").innerHTML=controls();c.timer=setTimeout(()=>endCall(true,"The call could not connect."),45000);
+const accept=async()=>{const c=C;if(!c||c.accepted)return;c.accepted=true;clearTimeout(c.timer);status2("Connecting…");c.el.querySelector(".bt2").classList.remove("ring");c.el.querySelector(".bt2").innerHTML=controls();c.timer=setTimeout(()=>endCall(true,"The call could not connect."),45000);
 try{const pc=await peer(c);await pc.setRemoteDescription(c.offer);c.add();const tv=vt(c);if(tv){tv.direction="sendrecv";tv.sender.setStreams?.(c.stream)}const a=await pc.createAnswer();await pc.setLocalDescription(a);await F.setDoc(callDoc(c.id),{answer:{type:a.type,sdp:a.sdp},answerRev:0,status:"accepted"},{merge:true});listen(c)}catch(e){log("accept",e);endCall(true,why2(e))}};
 const wake=()=>{const c=C;if(c?.pc&&c.up&&!document.hidden&&stateOf(c.pc)!="up")recover(c)};addEventListener("online",wake);document.addEventListener("visibilitychange",wake);
 /* louder: boosts the other person's voice (a web page cannot switch the phone's earpiece) */
@@ -1044,20 +1049,28 @@ if(a=="copy"){navigator.clipboard?.writeText(m.t);unsheet();return}
 if(a=="edit"){editing=m.id;return sheet(`<h3>Edit message</h3><textarea id="et" rows="3">${esc(m.t)}</textarea><button class="g full" data-ed="save">Save</button>`)}
 if(a=="save"){const t=$("et").value.trim();if(!t)return;unsheet();try{await F.setDoc(F.doc(db,"chats",roomId(await findUid(page)),"messages",editing),{text:t.slice(0,4000),edited:true},{merge:true})}catch(x){fail("Could not edit",x)}}});
 /* ===== photo editor before sending ===== */
-window.editMedia=async(f,u)=>{document.querySelector(".ed")?.remove();const isVideo=f.type.startsWith("video"),url=URL.createObjectURL(f),el=document.createElement("div");el.className="ed";
-el.innerHTML=`<div class="row"><button data-x2="cancel" aria-label="Cancel">✕</button><span class="grow" style="flex:1"></span>${isVideo?"":'<button data-x2="rotate">Rotate</button><button data-x2="crop">Crop</button><button data-x2="reset">Reset</button>'}</div><div class="mid2">${isVideo?`<video src="${url}" controls playsinline></video>`:"<canvas></canvas>"}</div><p class="m" id="hint" style="text-align:center;margin:0"></p><div class="row"><input id="cap2" style="flex:1" placeholder="Add a caption"><button class="g" data-x2="send">Send</button></div>`;document.body.append(el);
-let cv,img,work,sel2=null,crop=false,start=null;const paint2=()=>{cv.width=work.width;cv.height=work.height;const c=cv.getContext("2d");c.drawImage(work,0,0);if(sel2){c.fillStyle="#0009";const[x,y,w,h]=sel2;c.fillRect(0,0,cv.width,y);c.fillRect(0,y+h,cv.width,cv.height-y-h);c.fillRect(0,y,x,h);c.fillRect(x+w,y,cv.width-x-w,h);c.strokeStyle="#fff";c.lineWidth=Math.max(2,cv.width/200);c.strokeRect(x,y,w,h)}};
-const copy=(w,h,fn)=>{const c=document.createElement("canvas");c.width=w;c.height=h;fn(c.getContext("2d"));return c};
-const reset=()=>{const k=Math.min(1,1100/Math.max(img.width,img.height));work=copy(img.width*k|0,img.height*k|0,c=>c.drawImage(img,0,0,img.width*k|0,img.height*k|0));sel2=null;paint2()};
-if(!isVideo){cv=el.querySelector("canvas");img=new Image();img.src=url;try{await img.decode()}catch(x){el.remove();return toast("That picture could not be opened.")}reset();
-const at=e=>{const r=cv.getBoundingClientRect();return[Math.max(0,Math.min(cv.width,(e.clientX-r.left)*cv.width/r.width)),Math.max(0,Math.min(cv.height,(e.clientY-r.top)*cv.height/r.height))]};
-cv.onpointerdown=e=>{if(!crop)return;start=at(e);cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!start)return;const[x,y]=at(e);sel2=[Math.min(x,start[0]),Math.min(y,start[1]),Math.abs(x-start[0]),Math.abs(y-start[1])];paint2()};cv.onpointerup=()=>start=null}
-el.onclick=async e=>{const b=e.target.closest("[data-x2]");if(!b)return;const a=b.dataset.x2;
-if(a=="cancel")return el.remove();if(a=="reset")return reset();
-const apply=()=>{if(sel2&&sel2[2]>20&&sel2[3]>20){const[x,y,w,h]=sel2,old=work;work=copy(w|0,h|0,c=>c.drawImage(old,x,y,w,h,0,0,w|0,h|0))}sel2=null};
-if(a=="rotate"){apply();const old=work;work=copy(old.height,old.width,c=>{c.translate(old.height,0);c.rotate(Math.PI/2);c.drawImage(old,0,0)});return paint2()}
-if(a=="crop"){if(crop){apply();crop=false;b.textContent="Crop";$("hint").textContent=""}else{crop=true;b.textContent="Done";$("hint").textContent="Drag across the part you want to keep."}return paint2()}
-if(a=="send"){const cap=$("cap2").value.trim();let media;if(isVideo)media=await dataUrl(f);else{apply();media=work.toDataURL("image/jpeg",.75)}if(media.length>900000)return toast(isVideo?"That video is too big. Use a very short one.":"Crop the picture a little and try again.");el.remove();post2(u,{media,isVideo,text:cap},cap||(isVideo?"🎥 Video":"📷 Photo"))}}};
+window.editMedia=async(f,u,onSend)=>{document.querySelector(".ed")?.remove();const isVideo=f.type.startsWith("video"),url=URL.createObjectURL(f),el=document.createElement("div");el.className="ed";
+el.innerHTML=`<div class="row"><button data-x2="cancel" aria-label="Cancel">✕</button><span style="flex:1"></span>${isVideo?"":'<button data-x2="rotate">Rotate</button>'}</div><div class="mid2">${isVideo?`<video src="${url}" controls playsinline></video>`:'<div class="crop"><canvas></canvas><div class="box"><b></b><b></b><b></b><b></b></div></div>'}</div><div class="row"><input id="cap2" style="flex:1" placeholder="Add a caption"><button class="g" data-x2="send">${onSend?"Post":"Send"}</button></div>`;document.body.append(el);
+let cv,box,img,work,cut=[0,0,1,1],grab=null;
+/* the crop box is kept as fractions of the picture: left, top, right, bottom */
+const place=()=>{const[l,t,r,b]=cut;Object.assign(box.style,{left:l*100+"%",top:t*100+"%",width:(r-l)*100+"%",height:(b-t)*100+"%"})};
+const canvas=(w,h,fn)=>{const c=document.createElement("canvas");c.width=w;c.height=h;fn(c.getContext("2d"));return c};
+const show2=()=>{cv.width=work.width;cv.height=work.height;cv.getContext("2d").drawImage(work,0,0);cut=[0,0,1,1];place()};
+if(!isVideo){cv=el.querySelector("canvas");box=el.querySelector(".box");img=new Image();img.src=url;try{await img.decode()}catch(x){el.remove();return toast("That picture could not be opened.")}
+const k=Math.min(1,1100/Math.max(img.width,img.height));work=canvas(img.width*k|0,img.height*k|0,c=>c.drawImage(img,0,0,img.width*k|0,img.height*k|0));show2();
+const wrap=el.querySelector(".crop"),at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,44/r.width,44/r.height]};
+/* drag a side or corner to trim it; drag the middle to move the box */
+wrap.onpointerdown=e=>{const[x,y,nx,ny]=at(e),[l,t,r,b]=cut,side={l:Math.abs(x-l)<nx,r:Math.abs(x-r)<nx,t:Math.abs(y-t)<ny,b:Math.abs(y-b)<ny};if(side.l&&side.r)side[x<(l+r)/2?"r":"l"]=false;if(side.t&&side.b)side[y<(t+b)/2?"b":"t"]=false;grab={x,y,cut:[...cut],side,move:!(side.l||side.r||side.t||side.b)};wrap.setPointerCapture(e.pointerId)};
+wrap.onpointermove=e=>{if(!grab)return;const[x,y]=at(e),dx=x-grab.x,dy=y-grab.y,[l,t,r,b]=grab.cut,clamp=(v,a,z)=>Math.max(a,Math.min(z,v));
+if(grab.move){const mx=clamp(dx,-l,1-r),my=clamp(dy,-t,1-b);cut=[l+mx,t+my,r+mx,b+my]}else{const s=grab.side;cut=[s.l?clamp(l+dx,0,r-.12):l,s.t?clamp(t+dy,0,b-.12):t,s.r?clamp(r+dx,l+.12,1):r,s.b?clamp(b+dy,t+.12,1):b]}place()};
+wrap.onpointerup=wrap.onpointercancel=()=>grab=null}
+const cropped=()=>{const[l,t,r,b]=cut,x=l*work.width|0,y=t*work.height|0,w=Math.max(1,(r-l)*work.width|0),h=Math.max(1,(b-t)*work.height|0);return canvas(w,h,c=>c.drawImage(work,x,y,w,h,0,0,w,h))};
+el.onclick=async e=>{const b=e.target.closest("[data-x2]");if(!b)return;const a=b.dataset.x2;if(a=="cancel")return el.remove();
+if(a=="rotate"){const old=cropped();work=canvas(old.height,old.width,c=>{c.translate(old.height,0);c.rotate(Math.PI/2);c.drawImage(old,0,0)});return show2()}
+if(a=="send"){const cap=$("cap2").value.trim();let media=isVideo?await dataUrl(f):cropped().toDataURL("image/jpeg",.72);if(media.length>900000&&!isVideo)media=cropped().toDataURL("image/jpeg",.45);if(media.length>900000)return toast(isVideo?"That video is too big. Use a very short one.":"Trim the picture a little and try again.");el.remove();
+if(onSend)return onSend(media,cap,isVideo);post2(u,{media,isVideo,text:cap},cap||(isVideo?"🎥 Video":"📷 Photo"))}}};
+/* status photos and videos go through the same editor */
+window.editStatus=f=>{if(!myUid)return toast("Sign in first.");if(typeof stopCam=="function")stopCam();if(ov)shut();editMedia(f,null,async(media,cap,isVideo)=>{const at=Date.now();toast("Posting status…");try{await F.addDoc(F.collection(db,"statuses"),{uid:myUid,username:me.u,mediaUrl:media,isVideo,caption:cap.slice(0,700),bg:"#000000",createdAt:at,expiresAt:at+864e5});toast("Status posted ✓")}catch(x){fail("Status not posted",x)}})};
 /* ===== louder voice notes ===== */
 let ac=null;window.loud=a=>{try{ac=ac||new AudioContext();ac.resume();const g=ac.createGain(),c=ac.createDynamicsCompressor();g.gain.value=3;ac.createMediaElementSource(a).connect(g).connect(c).connect(ac.destination)}catch(e){}return a};
 /* ===== followers: top banner, and tap the numbers to see names ===== */
@@ -1103,7 +1116,7 @@ if(incoming2){[[784,0],[988,.18],[1175,.36],[988,.62],[1175,.8]].forEach(([f,at]
 /* ===== Call extras: timer, voice <-> video, mute, share ===== */
 const vt=c=>c?.pc?.getTransceivers().find(t=>t.receiver.track.kind=="video");
 const clockText=c=>{const s=(Date.now()-c.since)/1000|0;return (s>=3600?(s/3600|0)+":"+String((s/60|0)%60).padStart(2,"0"):(s/60|0))+":"+String(s%60).padStart(2,"0")};
-const tick=c=>{if(!c.since){c.since=Date.now();c.clock=setInterval(()=>{if(C===c&&!c.retry)status2(clockText(c))},1000);c.stops.push(()=>clearInterval(c.clock));ui(c)}status2(clockText(c))};
+const callTick=c=>{if(!c.since){c.since=Date.now();c.clock=setInterval(()=>{if(C===c&&!c.retry)status2(clockText(c))},1000);c.stops.push(()=>clearInterval(c.clock));ui(c)}status2(clockText(c))};
 const ui=c=>{if(C!==c||!c.el)return;const q=s=>c.el.querySelector(s);q(".far").classList.toggle("live",!!c.peerCam);q(".near").classList.toggle("live",!!c.myCam);q(".face").style.visibility=c.peerCam?"hidden":"";
 const set=(a,on,label)=>{const b=q(`[data-l="${a}"]`);if(!b)return;b.classList.toggle("on",on);if(label)b.nextSibling.textContent=label};set("cam",!!c.myCam,c.myCam||c.peerCam?"Voice call":"Video");set("mute",!!c.muted,c.muted?"Unmute":"Mute");set("loud",!!c.boost)};
 const tell=(c,m)=>{if(c.hb?.readyState=="open")c.hb.send(m)};
@@ -1130,4 +1143,19 @@ if(b.dataset.vw=="list")return sheet(`<h3>Viewed by ${viewList.length}</h3>${vie
 if(!p.id||!myUid)return;const on=b.textContent!="❤️";b.textContent=on?"❤️":"🤍";b.classList.toggle("on",on);try{await F.setDoc(F.doc(db,"statuses",p.id,"views",myUid),{uid:myUid,username:me.u,liked:on},{merge:true})}catch(x){fail("Could not react",x)}});
 document.addEventListener("click",e=>{const b=e.target.closest('[data-s="rep"]');if(!b)return;e.stopPropagation();const t=$("sr").value.trim(),u=b.dataset.v;if(!t)return;const cap=curStatus?.p.t;$("sr").value="";$("sr").blur();post2(u,{text:`↩ Status${cap?" “"+cap.slice(0,40)+"”":""}: ${t}`.slice(0,4000)},"↩ Replied to your status").then(()=>toast("Reply sent to @"+esc(u)))},true);
 </script>
-</body></html>
+<style>.crop{position:relative;display:inline-block;max-width:100%;max-height:100%;touch-action:none;overflow:hidden}.crop canvas{display:block;max-width:100%;max-height:calc(100vh - 190px)}.crop .box{position:absolute;box-shadow:0 0 0 2000px #000a;box-sizing:border-box}.crop .box b{position:absolute;width:26px;height:26px;border:0 solid #fff}.crop .box b:nth-child(1){left:0;top:0;border-width:4px 0 0 4px}.crop .box b:nth-child(2){right:0;top:0;border-width:4px 4px 0 0}.crop .box b:nth-child(3){left:0;bottom:0;border-width:0 0 4px 4px}.crop .box b:nth-child(4){right:0;bottom:0;border-width:0 4px 4px 0}</style>
+<script>
+/* ===== Store links: https://your-site/?u=username opens that store ===== */
+const linkFor=u=>location.origin+location.pathname+"?u="+encodeURIComponent(u);
+const wanted=new URLSearchParams(location.search).get("u");
+if(wanted){try{sessionStorage.setItem("cbxopen",wanted.toLowerCase().replace(/^@/,""))}catch(e){}history.replaceState(null,"",location.pathname)}
+document.addEventListener("click",async e=>{if(!e.target.closest('[data-m="share"]'))return;e.stopPropagation();const url=linkFor(me.u);
+if($("sl"))$("sl").textContent=url;
+try{if(navigator.share)return await navigator.share({title:"@"+me.u+" on CBX",text:"See my store on CBX Marketplace",url})}catch(x){if(x.name=="AbortError")return}
+try{await navigator.clipboard.writeText(url);toast("Store link copied ✓")}catch(x){toast("Press and hold the link to copy it.")}},true);
+const openStore=async()=>{let u;try{u=sessionStorage.getItem("cbxopen")}catch(e){}if(!u||!myUid||tab=="Auth"||!me.u)return;try{sessionStorage.removeItem("cbxopen")}catch(e){}
+try{const id=await findUid(u);if(!id)return toast("No store called @"+esc(u)+" was found.");const d=(await F.getDoc(F.doc(db,"users",id))).data()||{};uidOf[u]=id;folk[u]=[d.name||u,"",0,0];window.watchPic?.(id,u);who=u;prev="Home";tab="User";draw(1);scrollTo(0,0)}catch(x){fail("Could not open that store",x)}};
+setInterval(openStore,700);
+pages.share=()=>back("Your store link")+`<input readonly value="${esc(linkFor(me.u))}"><button class="g full" data-m="share">Share link</button>`;
+</script>
+<style>.call2 .bt2,.call2 .top3{flex-shrink:0}.call2 .face{flex-shrink:1;min-height:0}@media (max-height:720px){.call2 .face{width:min(36vw,140px)}.call2 .bt2{padding:14px 8px;gap:10px 0}.call2 .bt2 button{width:54px;height:54px}.call2 video.near{bottom:250px!important;width:88px}}</style></body></html>
